@@ -958,7 +958,7 @@ inp.onchange=()=>{
       g.drawImage(im,(pw-sw)/2,(ph-sh)/2,sw,sh,0,0,cw,ch);
       const url=c.toDataURL('image/jpeg',.85);
       try{localStorage.setItem('bbn-photo-'+f.id,url)}catch(e){toast('Storage full')}
-      setPhoto(f,url);toast('Photo added!');sfx(880,.12);if(guest&&url.length<60000)send({t:'vph',id:f.id,url});
+      setPhoto(f,url);toast('Photo added!');sfx(880,.12);if(guest)sendPhoto(f.id,url);
     };
     im.src=fr.result;
   };
@@ -1091,19 +1091,27 @@ function onData(d){
       const ok=pet&&!guest&&!visit&&['home','shop','menup','guess','friends'].includes(st);
       if(!ok){send({t:'vno'});break}
       if(pend&&pend.house)pend=null;
-      guest=mkOther(num(d.pid,5),clean(d.n)||'Friend',num(d.sg,3));
-      send({t:'vok',put:hs.put,pid:pet.id,n:myName(),sg:stage()});sendPhotos();
+      guest=mkOther(num(d.pid,5),clean(d.n)||'Friend',num(d.sg,3));guest.x=guest.tx=150;
+      if(st!=='home')show('home');   // fold the menu / friends / shop window away when a friend arrives
+      send({t:'vok',put:hs.put,pid:pet.id,n:myName(),sg:stage(),x:Math.round(pp.x*10)/10,y:Math.round(pp.fy),d:pp.dir});sendPhotos();
       toast(guest.name+' came to your house!');sfx(880,.1);break}
     case 'vno':toast((fr.name||'Friend')+' is busy now');break;
     case 'vok':{
       if(visit||!pet)break;
       const put={};CAT.forEach(c=>{if(d.put&&d.put[c.id])put[c.id]=1});
       const nm=clean(d.n)||fr.name||'Friend';
-      visit={put,fim:{},hn:nm,hp:mkOther(num(d.pid,5),nm,num(d.sg,3))};
+      const hp=mkOther(num(d.pid,5),nm,num(d.sg,3));
+      hp.x=hp.tx=Math.max(0,Math.min(220,+d.x||100));hp.fy=hp.tfy=(+d.y>=100&&+d.y<=300)?+d.y:225;hp.dir=d.d<0?-1:1;
+      visit={put,fim:{},ph:{},hn:nm,hp};
       FRAMES.forEach(f=>{if(put[f.id])visitFrame(f.id,null)});
-      pp.x=pp.tx=100;pp.f=pp.tf=0;pp.fy=FY[0];pp.wait=30;
+      pp.x=pp.tx=150;pp.f=pp.tf=0;pp.fy=FY[0];pp.wait=30;
       show('visit');say('Hello!');toast('Welcome to '+nm+"'s house");break}
-    case 'vph':if(visit)visitFrame(String(d.id).slice(0,24),String(d.url||''));break;
+    case 'vph':if(visit){
+      const id=String(d.id).slice(0,24),n=num(d.n,12),i=num(d.i,12);
+      if(!n||i>=n||typeof d.p!=='string'||d.p.length>8000)break;
+      const e=visit.ph[id]||(visit.ph[id]={n,parts:[],got:0});if(e.n!==n)break;
+      if(e.parts[i]==null){e.parts[i]=d.p;e.got++}
+      if(e.got===n){delete visit.ph[id];visitFrame(id,e.parts.join(''))}}break;
     case 'vput':if(visit){const put={};CAT.forEach(c=>{if(d.put&&d.put[c.id])put[c.id]=1});visit.put=put;FRAMES.forEach(f=>{if(put[f.id]&&!visit.fim[f.id])visitFrame(f.id,null)})}break;
     case 'pp':{const o=visit?visit.hp:guest;if(!o)break;o.tx=Math.max(0,Math.min(220,+d.x||0));o.tfy=Math.max(100,Math.min(300,+d.y||225));o.dir=d.d<0?-1:1;o.sl=d.sl?1:0;o.sk=d.sk?1:0;break}
     case 'vleave':if(guest){toast(guest.name+' left your house');guest=null}break;
@@ -1138,7 +1146,11 @@ function onHouseInvite(){
 function beginVersus(sd){versus={seed:sd,on:true,paid:0,fname:fr.name||'Friend'};startRun()}
 
 /* house visits */
-function sendPhotos(){FRAMES.forEach(f=>{if(!hs.put[f.id])return;let u=null;try{u=localStorage.getItem('bbn-photo-'+f.id)}catch(e){}if(u&&u.length<60000)send({t:'vph',id:f.id,url:u})})}
+function sendPhoto(id,u){   // sent in small pieces: big single messages fail on some browsers
+  if(!u||u.length>=60000)return;const n=Math.ceil(u.length/6000);
+  for(let i=0;i<n;i++)send({t:'vph',id,i,n,p:u.slice(i*6000,(i+1)*6000)});
+}
+function sendPhotos(){FRAMES.forEach(f=>{if(!hs.put[f.id])return;let u=null;try{u=localStorage.getItem('bbn-photo-'+f.id)}catch(e){}sendPhoto(f.id,u)})}
 function visitFrame(id,url){   // frame of the friend's house (their photo), drawn on our own canvas
   const f=FRAMES.find(q=>q.id===id);if(!f||!visit)return;
   const vf=Object.assign({},f);vf.im=document.createElement('canvas');vf.im.width=f.w*2;vf.im.height=f.h*2;vf.photo=null;
