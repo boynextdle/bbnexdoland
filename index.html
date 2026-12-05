@@ -87,7 +87,7 @@ body.home #hud,body.guess #hud{display:block}
 
 <section id="lobby" class="scr">
   <h1>bbnexdo<br>PET</h1>
-  <p id="bestL" class="sub"></p>
+  <p id="bestL" class="sub" hidden style="display:none"></p>
   <button id="np" class="link" type="button" hidden>NEW PET</button>
   <button id="s1" class="big" type="button">START</button>
 </section>
@@ -107,7 +107,7 @@ body.home #hud,body.guess #hud{display:block}
     <button data-a="meal" type="button">MEAL</button>
     <button data-a="snack" type="button">SNACK</button>
     <button data-a="play" type="button">PLAY</button>
-    <button data-a="clean" type="button">CLEAN</button>
+    <button data-a="clean" type="button">CLEANLINESS</button>
     <button id="slp" data-a="sleep" type="button">SLEEP</button>
     <button data-a="med" type="button">MEDS</button>
   </div>
@@ -141,9 +141,9 @@ body.home #hud,body.guess #hud{display:block}
 </section>
 <div id="hud"><div class="hn" id="hn"></div>
   <div class="st"><span>HUNGER</span><i><b id="b_hun"></b></i></div>
-  <div class="st"><span>HAPPINESS</span><i><b id="b_hap"></b></i></div>
+  <div class="st"><span>HAPPY</span><i><b id="b_hap"></b></i></div>
   <div class="st"><span>ENERGY</span><i><b id="b_ene"></b></i></div>
-  <div class="st"><span>CLEANLINESS</span><i><b id="b_cle"></b></i></div>
+  <div class="st"><span>CLEAN</span><i><b id="b_cle"></b></i></div>
   <div class="st"><span>HEALTH</span><i><b id="b_hea"></b></i></div>
   <div class="st"><span>EXP</span><i><b id="b_exp" style="background:#6ec8ff"></b></i></div>
   <div class="lv" id="lvt"></div>
@@ -280,7 +280,7 @@ $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('bbn-mute',muted?'1
 function show(s){
   const hp=/lobby|select/.test(document.body.className);st=s;document.body.className=s;if(hp!==/lobby|select/.test(s))resize();
   $('lobby').hidden=s!=='lobby';$('select').hidden=s!=='select';$('home').hidden=s!=='home';$('guess').hidden=s!=='guess';$('menup').hidden=s!=='menup';$('shop').hidden=s!=='shop';
-  if(s==='lobby'){$('s1').textContent=pet?'CONTINUE':'START';$('np').hidden=!pet;$('np').textContent='NEW PET';npArm=0;setT('bestL',rec.days?'BEST: DAY '+rec.days+'   MINI-GAME '+rec.wins+'/5':'')}
+  if(s==='lobby'){$('s1').textContent=pet?'CONTINUE':'START';$('np').hidden=!pet;$('np').textContent='NEW PET';npArm=0;}
   if(s==='select')showName();
   if(s==='home')$('slp').textContent=pet.sleep?'WAKE':'SLEEP';
 }
