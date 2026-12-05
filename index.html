@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>bbnexdo land</title>
+<title>bbnexdo PET</title>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#2b2a4c;--card:#fff;--ac:#ff5d8f;--acink:#fff}
@@ -58,6 +58,7 @@ body.home #hud,body.guess #hud{display:block}
 #hud .st span{width:50px;font-size:10px}
 #hud .st i{flex:1;height:8px;background:rgba(0,0,0,.4);border:1px solid var(--ink);display:block}
 #hud .st b{display:block;height:100%;width:0}
+#hud .lv{font-size:11px;color:#9fe0ff;font-weight:600;margin:1px 0 0 56px}
 #hud .co{margin-top:4px;color:#ffd24a;font-weight:600;text-shadow:1px 1px 0 var(--ink)}
 #toast{position:fixed;left:50%;top:max(70px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--card);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:6}
 #toast.on{opacity:1}
@@ -82,7 +83,12 @@ body.home #hud,body.guess #hud{display:block}
 </head>
 <body class="lobby">
 <canvas id="c" aria-label="Game area"></canvas>
-<audio id="bgm" src="assets/music.mp3" loop preload="auto"></audio>
+<audio id="bgm" loop preload="auto">
+  <source src="assets/music.mp3?v=2" type="audio/mpeg">
+  <source src="assets/music.m4a?v=2" type="audio/mp4">
+  <source src="assets/music.ogg?v=2" type="audio/ogg">
+  <source src="assets/music.wav?v=2" type="audio/wav">
+</audio>
 
 <section id="lobby" class="scr">
   <h1>bbnexdo<br>PET</h1>
@@ -125,7 +131,7 @@ body.home #hud,body.guess #hud{display:block}
     <h2>MENU</h2>
     <button id="resume" type="button">RESUME</button>
     <button id="renew" type="button">NEW PET</button>
-    <button id="gohome" type="button">LOBBY</button>
+    <button id="gohome" type="button">TITLE</button>
   </div>
 </section>
 
@@ -139,10 +145,12 @@ body.home #hud,body.guess #hud{display:block}
 </section>
 <div id="hud"><div class="hn" id="hn"></div>
   <div class="st"><span>HUNGER</span><i><b id="b_hun"></b></i></div>
-  <div class="st"><span>HAPPINESS</span><i><b id="b_hap"></b></i></div>
+  <div class="st"><span>HAPPY</span><i><b id="b_hap"></b></i></div>
   <div class="st"><span>ENERGY</span><i><b id="b_ene"></b></i></div>
   <div class="st"><span>CLEAN</span><i><b id="b_cle"></b></i></div>
   <div class="st"><span>HEALTH</span><i><b id="b_hea"></b></i></div>
+  <div class="st"><span>EXP</span><i><b id="b_exp" style="background:#6ec8ff"></b></i></div>
+  <div class="lv" id="lvt"></div>
   <div class="co">● <span id="coinsH">0</span></div></div>
 <div id="toast"></div>
 <button id="mute" class="sm" type="button" aria-label="Sound on/off">🔊</button>
@@ -214,6 +222,14 @@ const FY=[225,161],LX=187,pp={x:100,tx:100,f:0,tf:0,fy:225,dir:1,wait:60};
 try{pet=JSON.parse(localStorage.getItem(SK));rec=JSON.parse(localStorage.getItem(SK+'-rec'))||rec}catch(e){}
 if(!pet||typeof pet.id!=='number')pet=null;
 const stage=()=>{let s=0;STG.forEach((g,i)=>{if(pet.xp>=g[1])s=i});return s};
+const LVX=[20,40,80,150,500,750,1000,1500,2000];   // exp needed to finish Lv.1 ... Lv.9 ; Lv.10 (max) needs 2000 more to fill the bar
+const LVMAX=10,LVCOST=[...LVX,2000];
+function lvInfo(xp){
+  let lv=1,rest=Math.max(0,xp||0);
+  while(lv<LVMAX&&rest>=LVCOST[lv-1]){rest-=LVCOST[lv-1];lv++}
+  const need=LVCOST[lv-1];
+  return{lv,cur:Math.min(rest,need),need,max:lv===LVMAX&&rest>=need};
+}
 const day=()=>Math.floor((Date.now()-pet.born)/864e5)+1;
 function save(){try{if(pet){pet.last=Date.now();rec.days=Math.max(rec.days,day());localStorage.setItem(SK,JSON.stringify(pet))}localStorage.setItem(SK+'-rec',JSON.stringify(rec))}catch(e){}}
 function newPet(id){pet={id,born:Date.now(),xp:0,hun:70,hap:70,ene:80,cle:90,hea:100,fx:[],sick:false,sleep:false,snacks:0,last:Date.now()};poopT=180;save()}
@@ -246,7 +262,7 @@ function note(){
 function applyAudio(){
   $('mute').textContent=muted?'🔇':'🔊';
   if(muted){bgm.pause();return}
-  bgm.play().catch(()=>{if(!syn)syn=setInterval(note,170)});
+  bgm.play().then(()=>{if(syn){clearInterval(syn);syn=0}}).catch(e=>{console.warn('BGM file not playing, using built-in chiptune:',e&&e.message);if(!syn)syn=setInterval(note,170)});
 }
 function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();applyAudio()}
 addEventListener('pointerdown',initAudio,{once:true});
@@ -273,7 +289,7 @@ function arm(id,fn){
 function wipe(){pet=null;try{localStorage.removeItem(SK)}catch(e){}show('select')}
 
 /* ---------- care ---------- */
-function addXp(n){const b=stage();pet.xp+=n;if(stage()>b){evo=150;say('EVOLVED!');gain(40);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.15),i*140))}}
+function addXp(n){const b=stage(),bl=lvInfo(pet.xp).lv;pet.xp+=n;const al=lvInfo(pet.xp).lv;if(al>bl){toast('LEVEL UP!  Lv.'+al);[659,880,1175].forEach((f,i)=>setTimeout(()=>sfx(f,.12),i*110))}if(stage()>b){evo=150;say('EVOLVED!');gain(40);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>sfx(f,.15),i*140))}}
 function act(a){
   if(!pet||st!=='home')return;
   if(pet.sleep&&a!=='sleep'){say('Zzz... shh!');return}
@@ -282,7 +298,7 @@ function act(a){
     pet.hun=cl(pet.hun+35);pet.hap=cl(pet.hap+3);addXp(3);anim={k:'meal',t:70};pp.tf=0;pp.tx=70;pp.wait=0;gain(4);say('Yum!');sfx(700,.1);
   }else if(a==='snack'){
     pet.hap=cl(pet.hap+15);pet.hun=cl(pet.hun+10);pet.cle=cl(pet.cle-3);pet.snacks++;addXp(1);anim={k:'snack',t:70};pp.tf=0;pp.tx=70;pp.wait=0;gain(2);say('Sweet!');sfx(800,.1);
-    if(pet.snacks%4===0&&Math.random()<.6){pet.sick=true;say('Too many snacks...')}
+    if(pet.snacks%3===0&&Math.random()<.85){pet.sick=true;say('Too many snacks...')}
   }else if(a==='play'){
     if(pet.ene<20){say('Too tired to play');return}
     gst={r:0,w:0,busy:0,rev:0};show('guess');setT('gs','Round 1/5   Wins 0');
@@ -313,11 +329,11 @@ function tick(sec){
   pet.hun=Math.max(0,pet.hun-sec/24*(s?.4:1));
   pet.hap=Math.max(0,pet.hap-sec/32*(pet.sick?2:1)*(s?.3:1));
   pet.cle=Math.max(0,pet.cle-sec/50*(1+pet.fx.length*.7));
-  pet.ene=s?Math.min(100,pet.ene+sec/2.5):Math.max(0,pet.ene-sec/40);
+  pet.ene=s?Math.min(100,pet.ene+sec/1):Math.max(0,pet.ene-sec/40);
   if(s&&pet.ene>=100){pet.sleep=false;say('Good morning');if(st==='home')$('slp').textContent='SLEEP'}
   poopT-=sec;if(poopT<=0){poopT=150+Math.random()*150;if(pet.fx.length<3&&pet.hun<95&&!s)pet.fx.push(.15+Math.random()*.7)}
-  const bad=pet.hun<10||pet.cle<20||pet.fx.length>=2;
-  if(!pet.sick&&bad&&Math.random()<sec/90){pet.sick=true;say('Feeling sick...');sfx(200,.3)}
+  const bad=pet.hun<30||pet.cle<45||pet.fx.length>=1||pet.ene<15||pet.hap<15;
+  if(!pet.sick&&bad&&Math.random()<sec/30){pet.sick=true;say('Feeling sick...');sfx(200,.3)}
   pet.hea=cl(pet.hea+((pet.sick||pet.hun<8)?-sec/6:sec/20));
 }
 const need=()=>pet.sick?'med':pet.hun<30?'meal':(pet.fx.length||pet.cle<30)?'poop':pet.ene<25?'zzz':pet.hap<30?'heart':'';
@@ -370,6 +386,9 @@ function hudUpdate(){
   if(!pet)return;
   setT('hn',CH[pet.id].n+'  '+STG[stage()][0]+'  Day '+day());
   ['hun','hap','ene','cle','hea'].forEach(k=>{const e=$('b_'+k),v=pet[k];e.style.width=Math.round(v)+'%';e.style.background=v>60?'#6fe06a':v>30?'#ffd24a':'#ff5d6c'});
+  const L=lvInfo(pet.xp);
+  $('b_exp').style.width=Math.round(L.cur/L.need*100)+'%';
+  setT('lvt','Lv.'+L.lv+'  '+(L.max?'MAX':L.cur+'/'+L.need));
   setT('coinsH',hs.coins);
 }
 function XHv(){return Math.round((cv.width-432)/2)/U}
@@ -520,6 +539,5 @@ $('mute').textContent=muted?'🔇':'🔊';
 show('lobby');
 requestAnimationFrame(loop);
 </script>
-<script src="runner.js"></script>
 </body>
 </html>
